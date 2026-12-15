@@ -46,6 +46,15 @@ public class Admin {
     public Timestamp getLastLogin() { return lastLogin; }
     public void setLastLogin(Timestamp lastLogin) { this.lastLogin = lastLogin; }
     
+    public boolean canArchiveInquiries() {
+        return email != null && !email.isBlank() && ("MASTER".equals(role)
+            || ("ADMIN".equals(role) && companyId != null && !companyId.isBlank()));
+    }
+
+    public boolean canViewAnomaly() {
+        return "MASTER".equals(role) || ("ADMIN".equals(role) && companyId != null && !companyId.isBlank());
+    }
+
     public boolean isSuperAdmin() {
         return "0000".equals(companyId);
     }

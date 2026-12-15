@@ -341,10 +341,13 @@
             <div class="lead-table">
                 <h2 style="display: flex; align-items: center; justify-content: space-between;">
                     <span>상담 신청 목록 (<%= totalCount %>건)</span>
+                    <div class="list-tools">
+                    <%@ include file="/include/page-size.jsp" %>
                     <a href="<%= request.getContextPath() %>/admin/stats/lead-traffic/excel?period=<%= period %><%= "custom".equals(period) && request.getAttribute("startDate") != null ? "&startDate=" + request.getAttribute("startDate") + "&endDate=" + request.getAttribute("endDate") : "" %>"
                        style="font-size: 13px; font-weight: 500; padding: 6px 14px; background: #28a745; color: white; border-radius: 4px; text-decoration: none; white-space: nowrap;">
                         📥 엑셀 다운로드
                     </a>
+                    </div>
                 </h2>
                 <table>
                     <thead>
@@ -410,29 +413,14 @@
                 </table>
                 
                 <% if (totalPages > 1) { %>
-                <div class="pagination">
-                    <%
-                        String ltStartDate = (String) request.getAttribute("startDate");
-                        String ltEndDate = (String) request.getAttribute("endDate");
-                        String ltDateParams = "custom".equals(period) && ltStartDate != null && ltEndDate != null
-                            ? "&startDate=" + ltStartDate + "&endDate=" + ltEndDate : "";
-                    %>
-                    <% if (currentPage > 1) { %>
-                    <a href="?period=<%= period %><%= ltDateParams %>&page=<%= currentPage - 1 %>">이전</a>
-                    <% } %>
-                    
-                    <% for (int i = 1; i <= totalPages; i++) { 
-                        if (i == currentPage) { %>
-                    <span class="active"><%= i %></span>
-                    <% } else { %>
-                    <a href="?period=<%= period %><%= ltDateParams %>&page=<%= i %>"><%= i %></a>
-                    <% } 
-                    } %>
-                    
-                    <% if (currentPage < totalPages) { %>
-                    <a href="?period=<%= period %><%= ltDateParams %>&page=<%= currentPage + 1 %>">다음</a>
-                    <% } %>
-                </div>
+                <%
+                    String ltStartDate = (String) request.getAttribute("startDate");
+                    String ltEndDate = (String) request.getAttribute("endDate");
+                    String ltDateParams = "custom".equals(period) && ltStartDate != null && ltEndDate != null
+                        ? "&startDate=" + ltStartDate + "&endDate=" + ltEndDate : "";
+                    String pageLinkPrefix = "?period=" + period + ltDateParams + "&page=";
+                %>
+                <%@ include file="/include/pagination.jsp" %>
                 <% } %>
             </div>
         </main>

@@ -66,6 +66,21 @@
         </dependency>
     </dependencies>
     
+    <!-- 로컬 미리보기에서만 파일 기반 이력 저장소를 포함한다. 일반 운영 WAR에는 포함하지 않는다. -->
+    <profiles>
+        <profile>
+            <id>local-preview</id>
+            <dependencies>
+                <dependency>
+                    <groupId>com.h2database</groupId>
+                    <artifactId>h2</artifactId>
+                    <version>2.2.220</version>
+                    <scope>runtime</scope>
+                </dependency>
+            </dependencies>
+        </profile>
+    </profiles>
+
     <build>
         <finalName>ROOT</finalName>
         <plugins>

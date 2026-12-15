@@ -1,5 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="model.Admin, model.Inquiry, java.util.List" %>
+<%@ page import="model.Admin, model.Inquiry, java.util.List, java.net.URLEncoder, java.nio.charset.StandardCharsets" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%
     Admin admin = (Admin) session.getAttribute("admin");
     if (admin == null) {
@@ -14,6 +15,7 @@
     Integer totalCount = (Integer) request.getAttribute("totalCount");
     String type = (String) request.getAttribute("type");
     
+    boolean archiveEnabled = request.getAttribute("archiveToken") != null;
     String pageTitle = "전체 게시판";
     if ("INQ".equals(type)) pageTitle = "문의 게시판";
     else if ("SELF".equals(type)) pageTitle = "자가진단 게시판";
@@ -225,6 +227,23 @@
             font-weight: 600;
         }
         
+        .archive-tools button {
+            padding: 6px 12px;
+            background: #fff;
+            color: #495057;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .archive-tools .archive-start { color: #a61e35; }
+        .archive-tools .archive-submit { background: #a61e35; color: #fff; border-color: #a61e35; }
+        .archive-tools button:disabled { opacity: .5; cursor: not-allowed; }
+        .archive-check { display: none; }
+        .archive-mode .archive-check { display: inline-block; accent-color: #a61e35; }
+        .archive-mode tr[data-inquiry] { cursor: pointer; }
+        .archive-mode .list-table tr.is-selected,
+        .archive-mode .list-table tr.is-selected:hover { background: #ffebee; }
+        .archive-message:not(:empty) { padding: 10px 20px; color: #495057; font-size: 14px; }
         .pagination {
             display: flex;
             justify-content: center;
@@ -284,11 +303,11 @@
             String companyFilter = request.getParameter("company");
         %>
         <div class="filter-tabs" style="margin-bottom: 16px;">
-            <a href="<%= request.getContextPath() %>/admin/inquiry/list<%= type != null ? "?type=" + type : "" %>" 
+            <a href="<%= request.getContextPath() %>/admin/inquiry/list<%= type != null ? "?type=" + URLEncoder.encode(type, StandardCharsets.UTF_8) : "" %>"
                class="<%= companyFilter == null ? "active" : "" %>">전체 업체</a>
-            <a href="<%= request.getContextPath() %>/admin/inquiry/list?<%= type != null ? "type=" + type + "&" : "" %>company=COMP001" 
+            <a href="<%= request.getContextPath() %>/admin/inquiry/list?<%= type != null ? "type=" + URLEncoder.encode(type, StandardCharsets.UTF_8) + "&" : "" %>company=COMP001"
                class="<%= "COMP001".equals(companyFilter) ? "active" : "" %>">법무법인 A</a>
-            <a href="<%= request.getContextPath() %>/admin/inquiry/list?<%= type != null ? "type=" + type + "&" : "" %>company=COMP002" 
+            <a href="<%= request.getContextPath() %>/admin/inquiry/list?<%= type != null ? "type=" + URLEncoder.encode(type, StandardCharsets.UTF_8) + "&" : "" %>company=COMP002"
                class="<%= "COMP002".equals(companyFilter) ? "active" : "" %>">법무법인 B</a>
         </div>
         <% } %>
@@ -307,14 +326,31 @@
         
         <!-- 게시판 -->
         <div class="board-container">
-            <div class="board-stats">
-                전체 <strong><%= totalCount %></strong>건
+            <div class="board-stats" style="display: flex; align-items: center; justify-content: space-between;">
+                <span>전체 <strong><%= totalCount %></strong>건</span>
+                <div class="list-tools archive-tools">
+                    <% if (archiveEnabled) { %>
+                    <button type="button" id="archive-start" class="archive-start">삭제</button>
+                    <button type="button" id="archive-cancel" hidden>취소</button>
+                    <button type="button" id="archive-submit" class="archive-submit" hidden disabled>선택한 0건 삭제</button>
+                    <% } %>
+                    <%@ include file="/include/page-size.jsp" %>
+                </div>
             </div>
             
+            <% if (archiveEnabled && Boolean.TRUE.equals(request.getAttribute("localArchivePreview"))) { %>
+            <p class="archive-message">로컬 미리보기: 삭제한 신청은 이 PC의 이력에만 저장되며 Cafe24 원본은 변경되지 않습니다.</p>
+            <% } %>
+            <% if (archiveEnabled) { %>
+            <div class="archive-message" id="archive-message" role="status" aria-live="polite"
+                 data-url="<%= request.getContextPath() %>/admin/inquiry/archive"
+                 data-token="<%= request.getAttribute("archiveToken") %>" data-limit="<%= request.getAttribute("archiveLimit") %>"></div>
+            <% } %>
             <table class="list-table">
                 <thead>
                     <tr>
-                        <th>번호</th>
+                        <th><% if (archiveEnabled) { %><input class="archive-check" id="archive-page" type="checkbox"
+                            aria-label="현재 페이지 모두 선택" title="현재 페이지 모두 선택"><% } %> 번호</th>
                         <th>타입</th>
                         <th>제목</th>
                         <th>작성자</th>
@@ -325,26 +361,28 @@
                 </thead>
                 <tbody>
                     <% if (inquiryList != null && !inquiryList.isEmpty()) {
-                        for (Inquiry inq : inquiryList) { %>
-                    <tr>
-                        <td><%= inq.getId() %></td>
+                        for (Inquiry inq : inquiryList) {
+                            pageContext.setAttribute("boardInquiry", inq); %>
+                    <tr data-inquiry="<%= inq.getId() %>">
+                        <td><% if (archiveEnabled) { %><input type="checkbox" class="archive-check" value="<%= inq.getId() %>"
+                            aria-label="신청 <%= inq.getId() %> 선택"><% } %> <%= inq.getId() %></td>
                         <td>
-                            <span class="type-badge type-<%= inq.getType().toLowerCase() %>">
-                                <%= inq.getTypeLabel() %>
+                            <span class="type-badge type-<c:out value="${boardInquiry.type.toLowerCase()}"/>">
+                                <c:out value="${boardInquiry.typeLabel}"/>
                             </span>
                         </td>
                         <td>
                             <a href="<%= request.getContextPath() %>/admin/inquiry/detail?id=<%= inq.getId() %>">
-                                <%= inq.getTitle() %>
+                                <c:out value="${boardInquiry.title}"/>
                                 <% if (inq.getMemoCount() > 0) { %>
                                     <span class="memo-count">[<%= inq.getMemoCount() %>]</span>
                                 <% } %>
                             </a>
                         </td>
-                        <td><%= inq.getName() %></td>
+                        <td><c:out value="${boardInquiry.name}"/></td>
                         <td>
-                            <span class="status-badge status-<%= inq.getStatus() %>">
-                                <%= inq.getStatusLabel() %>
+                            <span class="status-badge status-<c:out value="${boardInquiry.status}"/>">
+                                <c:out value="${boardInquiry.statusLabel}"/>
                             </span>
                         </td>
                         <td>
@@ -369,32 +407,20 @@
             <% if (totalPages > 0) { 
                 String companyFilter = request.getParameter("company");
                 String pageParams = "";
-                if (type != null) pageParams += "type=" + type;
+                if (type != null) pageParams += "type=" + URLEncoder.encode(type, StandardCharsets.UTF_8);
                 if (companyFilter != null) {
                     if (!pageParams.isEmpty()) pageParams += "&";
-                    pageParams += "company=" + companyFilter;
+                    pageParams += "company=" + URLEncoder.encode(companyFilter, StandardCharsets.UTF_8);
                 }
                 if (!pageParams.isEmpty()) pageParams += "&";
             %>
-            <div class="pagination">
-                <% if (currentPage > 1) { %>
-                    <a href="?<%= pageParams %>page=<%= currentPage - 1 %>">&laquo;</a>
-                <% } %>
-                
-                <% for (int i = 1; i <= totalPages; i++) { 
-                    if (i == currentPage) { %>
-                        <span class="active"><%= i %></span>
-                    <% } else { %>
-                        <a href="?<%= pageParams %>page=<%= i %>"><%= i %></a>
-                    <% }
-                } %>
-                
-                <% if (currentPage < totalPages) { %>
-                    <a href="?<%= pageParams %>page=<%= currentPage + 1 %>">&raquo;</a>
-                <% } %>
-            </div>
+            <% String pageLinkPrefix = "?" + pageParams + "page="; %>
+            <%@ include file="/include/pagination.jsp" %>
             <% } %>
         </div>
     </div>
+    <% if (archiveEnabled) { %>
+    <script src="<%= request.getContextPath() %>/js/inquiry-archive.js"></script>
+    <% } %>
 </body>
 </html>

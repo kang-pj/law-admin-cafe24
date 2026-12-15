@@ -93,17 +93,8 @@ public class LeadTrafficStatsServlet extends HttpServlet {
             LeadWithTrafficDAO dao = new LeadWithTrafficDAO(conn);
             
             // 페이징
-            int page = 1;
-            try {
-                String pageParam = request.getParameter("page");
-                if (pageParam != null) {
-                    page = Integer.parseInt(pageParam);
-                }
-            } catch (NumberFormatException e) {
-                page = 1;
-            }
-            
-            int pageSize = 20;
+            int page = util.PagingUtil.resolvePage(request);
+            int pageSize = util.PagingUtil.resolvePageSize(request, "leadTraffic");
             
             // 유입 로그와 JOIN한 상담 신청 목록
             List<Map<String, Object>> leads = dao.getLeadsWithTraffic(companyId, startDateStr, endDateStr, page, pageSize);

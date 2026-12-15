@@ -42,7 +42,10 @@ public class InquiryStatusServlet extends HttpServlet {
         try (Connection conn = DBConnection.getConnection()) {
             int id = Integer.parseInt(idParam);
             InquiryDAO dao = new InquiryDAO(conn);
-            dao.updateStatus(id, status);
+            if (!dao.updateStatus(id, status)) {
+                out.print("{\"success\": false, \"message\": \"처리할 수 있는 신청이 없습니다.\"}");
+                return;
+            }
             
             out.print("{\"success\": true, \"message\": \"상태가 변경되었습니다.\"}");
             

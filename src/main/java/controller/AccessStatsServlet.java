@@ -108,17 +108,8 @@ public class AccessStatsServlet extends HttpServlet {
             }
             
             // 상세 로그 목록
-            int page = 1;
-            try {
-                String pageParam = request.getParameter("page");
-                if (pageParam != null) {
-                    page = Integer.parseInt(pageParam);
-                }
-            } catch (NumberFormatException e) {
-                page = 1;
-            }
-            
-            int pageSize = 20;
+            int page = util.PagingUtil.resolvePage(request);
+            int pageSize = util.PagingUtil.resolvePageSize(request, "access");
             List<model.AccessLog> logs = dao.getList(companyId, startDateStr, endDateStr, page, pageSize);
             int totalCount = dao.getCount(companyId, startDateStr, endDateStr);
             int totalPages = (int) Math.ceil((double) totalCount / pageSize);

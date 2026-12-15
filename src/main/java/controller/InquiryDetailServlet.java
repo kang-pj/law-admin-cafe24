@@ -1,6 +1,7 @@
 package controller;
 
 import dao.InquiryDAO;
+import dao.LocalInquiryArchive;
 import model.Admin;
 import model.Inquiry;
 import util.DBConnection;
@@ -63,7 +64,7 @@ public class InquiryDetailServlet extends HttpServlet {
             }
             
             // 읽음 처리
-            if (!inquiry.isRead()) {
+            if (!LocalInquiryArchive.enabled() && !inquiry.isRead()) {
                 dao.markAsRead(id);
                 inquiry.setRead(true);
             }

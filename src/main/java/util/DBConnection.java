@@ -31,7 +31,15 @@ public class DBConnection {
             boolean isCafe24Server = osName.contains("linux") && 
                                     (userHome.contains("cafe24") || userHome.contains("shesy11"));
             
-            if (isCafe24Server) {
+            String previewUrl = System.getenv("LAW_PREVIEW_DB_URL");
+            if (dao.LocalInquiryArchive.enabled()) {
+                if (previewUrl == null || !previewUrl.startsWith("jdbc:mariadb://") || !previewUrl.endsWith("sessionVariables=tx_read_only=1")) {
+                    throw new IllegalStateException("로컬 미리보기에는 읽기 전용 JDBC 연결이 필요합니다.");
+                }
+                url = previewUrl;
+                username = java.util.Objects.requireNonNull(System.getenv("LAW_PREVIEW_DB_USER"));
+                password = java.util.Objects.requireNonNull(System.getenv("LAW_PREVIEW_DB_PASSWORD"));
+            } else if (isCafe24Server) {
                 // Cafe24 서버: localhost 사용
                 url = props.getProperty("db.url.server");
                 System.out.println("[DBConnection] Running on Cafe24 Server - Using localhost");

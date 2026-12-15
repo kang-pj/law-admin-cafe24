@@ -98,7 +98,10 @@ public class InquiryMemoServlet extends HttpServlet {
             memo.setContent(content);
             
             InquiryMemoDAO dao = new InquiryMemoDAO(conn);
-            dao.insert(memo);
+            if (!dao.insert(memo)) {
+                out.print("{\"success\": false, \"message\": \"처리할 수 있는 신청 메모가 없습니다.\"}");
+                return;
+            }
             
             out.print("{\"success\": true, \"message\": \"메모가 추가되었습니다.\"}");
             
@@ -133,7 +136,10 @@ public class InquiryMemoServlet extends HttpServlet {
         try (Connection conn = DBConnection.getConnection()) {
             int id = Integer.parseInt(idParam);
             InquiryMemoDAO dao = new InquiryMemoDAO(conn);
-            dao.update(id, content);
+            if (!dao.update(id, content)) {
+                out.print("{\"success\": false, \"message\": \"처리할 수 있는 신청 메모가 없습니다.\"}");
+                return;
+            }
             
             out.print("{\"success\": true, \"message\": \"메모가 수정되었습니다.\"}");
             
@@ -166,7 +172,10 @@ public class InquiryMemoServlet extends HttpServlet {
         try (Connection conn = DBConnection.getConnection()) {
             int id = Integer.parseInt(idParam);
             InquiryMemoDAO dao = new InquiryMemoDAO(conn);
-            dao.delete(id);
+            if (!dao.delete(id)) {
+                out.print("{\"success\": false, \"message\": \"처리할 수 있는 신청 메모가 없습니다.\"}");
+                return;
+            }
             
             out.print("{\"success\": true, \"message\": \"메모가 삭제되었습니다.\"}");
             

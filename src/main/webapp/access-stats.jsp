@@ -310,10 +310,13 @@
             <div class="log-table">
                 <h2 style="display: flex; align-items: center; justify-content: space-between;">
                     <span>상세 로그 (<%= totalCount %>건)</span>
+                    <div class="list-tools">
+                    <%@ include file="/include/page-size.jsp" %>
                     <a href="<%= request.getContextPath() %>/admin/access/stats/excel?period=<%= period %><%= "custom".equals(period) && request.getAttribute("startDate") != null ? "&startDate=" + request.getAttribute("startDate") + "&endDate=" + request.getAttribute("endDate") : "" %><%= companyFilter != null && !companyFilter.isEmpty() ? "&company=" + companyFilter : "" %>"
                        style="font-size: 13px; font-weight: 500; padding: 6px 14px; background: #28a745; color: white; border-radius: 4px; text-decoration: none; white-space: nowrap;">
                         📥 엑셀 다운로드
                     </a>
+                    </div>
                 </h2>
                 <table>
                     <thead>
@@ -357,23 +360,10 @@
                     String dateParams = "custom".equals(period) && startDate != null && endDate != null
                         ? "&startDate=" + startDate + "&endDate=" + endDate : "";
                 %>
-                <div class="pagination">
-                    <% if (currentPage > 1) { %>
-                    <a href="?period=<%= period %><%= companyFilter != null ? "&company=" + companyFilter : "" %><%= dateParams %>&page=<%= currentPage - 1 %>">이전</a>
-                    <% } %>
-                    
-                    <% for (int i = 1; i <= totalPages; i++) { 
-                        if (i == currentPage) { %>
-                    <span class="active"><%= i %></span>
-                    <% } else { %>
-                    <a href="?period=<%= period %><%= companyFilter != null ? "&company=" + companyFilter : "" %><%= dateParams %>&page=<%= i %>"><%= i %></a>
-                    <% } 
-                    } %>
-                    
-                    <% if (currentPage < totalPages) { %>
-                    <a href="?period=<%= period %><%= companyFilter != null ? "&company=" + companyFilter : "" %><%= dateParams %>&page=<%= currentPage + 1 %>">다음</a>
-                    <% } %>
-                </div>
+                <% String pageLinkPrefix = "?period=" + period
+                        + (companyFilter != null ? "&company=" + companyFilter : "")
+                        + dateParams + "&page="; %>
+                <%@ include file="/include/pagination.jsp" %>
                 <% } %>
             </div>
         </main>

@@ -6,10 +6,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class InquiryDAO {
-    private Connection conn;
+    private final Connection conn;
+    private final InquiryHistoryDAO history;
     
     public InquiryDAO(Connection conn) {
         this.conn = conn;
+        this.history = new InquiryHistoryDAO(conn);
+    }
+
+    public boolean hasArchiveTable() throws SQLException {
+        return history.isInstalled();
     }
     
     // 목록 조회 (타입별, 업체별)
@@ -18,7 +24,7 @@ public class InquiryDAO {
         StringBuilder sql = new StringBuilder(
             "SELECT i.*, " +
             "(SELECT COUNT(*) FROM inquiry_memos WHERE inquiry_id = i.id) as memo_count " +
-            "FROM inquiries i WHERE 1=1"
+            "FROM inquiries i WHERE " + history.visibleInquiry()
         );
         
         if (type != null && !type.isEmpty()) {
@@ -28,7 +34,7 @@ public class InquiryDAO {
             sql.append(" AND i.company_id = ?");
         }
         
-        sql.append(" ORDER BY i.created_at DESC LIMIT ? OFFSET ?");
+        sql.append(" ORDER BY i.created_at DESC, i.id DESC LIMIT ? OFFSET ?");
         
         try (PreparedStatement pstmt = conn.prepareStatement(sql.toString())) {
             int idx = 1;
@@ -54,7 +60,7 @@ public class InquiryDAO {
     // 전체 개수
     public int getCount(String type, String companyId) throws SQLException {
         StringBuilder sql = new StringBuilder(
-            "SELECT COUNT(*) FROM inquiries WHERE 1=1"
+            "SELECT COUNT(*) FROM inquiries i WHERE " + history.visibleInquiry()
         );
         
         if (type != null && !type.isEmpty()) {
@@ -83,7 +89,7 @@ public class InquiryDAO {
     
     // 상세 조회
     public Inquiry getById(int id) throws SQLException {
-        String sql = "SELECT * FROM inquiries WHERE id = ?";
+        String sql = "SELECT i.* FROM inquiries i WHERE i.id = ? AND " + history.visibleInquiry();
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, id);
             ResultSet rs = pstmt.executeQuery();
@@ -96,7 +102,7 @@ public class InquiryDAO {
     
     // 읽음 처리
     public void markAsRead(int id) throws SQLException {
-        String sql = "UPDATE inquiries SET is_read = true WHERE id = ?";
+        String sql = "UPDATE inquiries i SET is_read = true WHERE i.id = ? AND " + history.visibleInquiry();
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, id);
             pstmt.executeUpdate();
@@ -104,12 +110,12 @@ public class InquiryDAO {
     }
     
     // 상태 변경
-    public void updateStatus(int id, String status) throws SQLException {
-        String sql = "UPDATE inquiries SET status = ?, updated_at = NOW() WHERE id = ?";
+    public boolean updateStatus(int id, String status) throws SQLException {
+        String sql = "UPDATE inquiries i SET status = ?, updated_at = NOW() WHERE i.id = ? AND " + history.visibleInquiry();
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, status);
             pstmt.setInt(2, id);
-            pstmt.executeUpdate();
+            return pstmt.executeUpdate() > 0;
         }
     }
     
@@ -119,7 +125,7 @@ public class InquiryDAO {
         StringBuilder sql = new StringBuilder(
             "SELECT i.*, " +
             "(SELECT COUNT(*) FROM inquiry_memos WHERE inquiry_id = i.id) as memo_count " +
-            "FROM inquiries i WHERE 1=1"
+            "FROM inquiries i WHERE " + history.visibleInquiry()
         );
         
         if (types != null && types.length > 0) {
@@ -135,7 +141,7 @@ public class InquiryDAO {
             sql.append(" AND i.company_id = ?");
         }
         
-        sql.append(" ORDER BY i.created_at DESC LIMIT ? OFFSET ?");
+        sql.append(" ORDER BY i.created_at DESC, i.id DESC LIMIT ? OFFSET ?");
         
         try (PreparedStatement pstmt = conn.prepareStatement(sql.toString())) {
             int idx = 1;
@@ -163,7 +169,7 @@ public class InquiryDAO {
     // 상태별 개수
     public int getCountByStatus(String status, String companyId) throws SQLException {
         StringBuilder sql = new StringBuilder(
-            "SELECT COUNT(*) FROM inquiries WHERE status = ?"
+            "SELECT COUNT(*) FROM inquiries i WHERE status = ? AND " + history.visibleInquiry()
         );
         
         if (companyId != null && !companyId.isEmpty()) {
@@ -188,7 +194,7 @@ public class InquiryDAO {
     // 오늘 등록된 개수
     public int getTodayCount(String companyId) throws SQLException {
         StringBuilder sql = new StringBuilder(
-            "SELECT COUNT(*) FROM inquiries WHERE DATE(created_at) = CURDATE()"
+            "SELECT COUNT(*) FROM inquiries i WHERE DATE(created_at) = CURDATE() AND " + history.visibleInquiry()
         );
         
         if (companyId != null && !companyId.isEmpty()) {

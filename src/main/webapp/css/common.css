@@ -402,3 +402,33 @@ body {
 .btn-danger:hover {
     background: #c82333;
 }
+
+/* pagination: disabled buttons */
+.pagination .disabled {
+    color: #ced4da;
+    background: #fff;
+    border-color: #e9ecef;
+    cursor: default;
+}
+
+/* list: page size select */
+.list-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.page-size-select {
+    height: 32px;
+    padding: 0 8px;
+    font-size: 13px;
+    font-weight: 400;
+    color: #495057;
+    background: #fff;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.page-size-select:focus {
+    outline: none;
+    border-color: #1971c2;
+}

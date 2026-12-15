@@ -40,17 +40,8 @@ public class InquiryListServlet extends HttpServlet {
         }
         String type = request.getParameter("type");
         String companyFilter = request.getParameter("company");
-        int page = 1;
-        int pageSize = 10;
-        
-        try {
-            String pageParam = request.getParameter("page");
-            if (pageParam != null) {
-                page = Integer.parseInt(pageParam);
-            }
-        } catch (NumberFormatException e) {
-            page = 1;
-        }
+        int page = util.PagingUtil.resolvePage(request);
+        int pageSize = util.PagingUtil.resolvePageSize(request, "inquiry");
         
         try (Connection conn = DBConnection.getConnection()) {
             InquiryDAO dao = new InquiryDAO(conn);
@@ -65,10 +56,16 @@ public class InquiryListServlet extends HttpServlet {
                 companyId = admin.getCompanyId();
             }
             
-            List<Inquiry> list = dao.getList(type, companyId, page, pageSize);
             int totalCount = dao.getCount(type, companyId);
             int totalPages = (int) Math.ceil((double) totalCount / pageSize);
             
+            page = Math.min(page, Math.max(totalPages, 1));
+            List<Inquiry> list = dao.getList(type, companyId, page, pageSize);
+            if (admin.canArchiveInquiries() && dao.hasArchiveTable()) {
+                request.setAttribute("archiveToken", InquiryArchiveServlet.tokenFor(session));
+                request.setAttribute("archiveLimit", InquiryArchiveServlet.MAX_BATCH);
+            }
+            response.setHeader("Cache-Control", "no-store");
             request.setAttribute("inquiryList", list);
             request.setAttribute("currentPage", page);
             request.setAttribute("totalPages", totalPages);

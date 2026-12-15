@@ -1,7 +1,8 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="model.Admin" %>
+<%@ page import="model.Admin, model.AnomalyTab" %>
 <%
     Admin sidebarAdmin = (Admin) session.getAttribute("admin");
+    boolean sidebarCanViewAnomaly = sidebarAdmin != null && sidebarAdmin.canViewAnomaly();
     if (sidebarAdmin == null) {
         // 세션에 admin 객체가 없으면 개별 속성으로 생성
         sidebarAdmin = new Admin();
@@ -56,6 +57,10 @@
                        class="<%= currentPath.contains("/inquiry/") && "CALL".equals(request.getParameter("type")) ? "active" : "" %>">전화 유입</a></li>
                 <li><a href="<%= contextPath %>/admin/inquiry/list?type=ETC"
                        class="<%= currentPath.contains("/inquiry/") && "ETC".equals(request.getParameter("type")) ? "active" : "" %>">기타 문의</a></li>
+                <% if (sidebarAdmin.canArchiveInquiries()) {
+                    boolean onHistory = "/admin/inquiry/history".equals(request.getAttribute(jakarta.servlet.RequestDispatcher.FORWARD_SERVLET_PATH)); %>
+                <li><a href="<%= contextPath %>/admin/inquiry/history"<%= onHistory ? " class=\"active\" aria-current=\"page\"" : "" %>>삭제 이력</a></li>
+                <% } %>
             </ul>
         </li>
         
@@ -79,6 +84,24 @@
         </li>
         <% } %>
         
+        <% if (sidebarCanViewAnomaly) { %>
+        <li class="menu-group">
+            <a class="menu-parent">
+                <span class="icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3 4 6v6c0 4 3 7 8 9 5-2 8-5 8-9V6zM12 8v5M12 16h.01"/>
+                    </svg>
+                </span>
+                <span>이상체크</span>
+            </a>
+            <ul class="submenu">
+                <% for (AnomalyTab item : AnomalyTab.values()) { %>
+                <li><a href="<%= contextPath + item.getPath() %>"<%= request.getAttribute("anomalyTab") == item ? " class=\"active\" aria-current=\"page\"" : "" %>><%= item.getLabel() %></a></li>
+                <% } %>
+            </ul>
+        </li>
+        <% } %>
+
         <% if (sidebarIsMaster) { %>
         <li class="menu-group">
             <a class="menu-parent">

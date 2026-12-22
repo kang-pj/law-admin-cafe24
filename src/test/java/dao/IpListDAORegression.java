@@ -21,6 +21,7 @@ public class IpListDAORegression {
     private static final String TIE = "2025-01-05 10:11:12";
 
     public static void main(String[] args) throws SQLException {
+        checkJsonName();
         Admin a = viewer("ADMIN", "CO-A"), b = viewer("ADMIN", "CO-B"), empty = viewer("ADMIN", "CO-C");
         Admin master = viewer("MASTER", "CO-B");
         checkAccess(a, master);
@@ -29,14 +30,15 @@ public class IpListDAORegression {
              Statement sql = conn.createStatement()) {
             sql.execute("""
                 CREATE TABLE blacklist (id BIGINT PRIMARY KEY, list_type VARCHAR(20), ip_address VARCHAR(45),
-                    reason VARCHAR(80), is_blocked TINYINT(1), detected_at TIMESTAMP)
+                    reason VARCHAR(80), is_blocked TINYINT(1), detected_at TIMESTAMP,
+                    request_data TEXT, detected_pattern VARCHAR(100), blocked_by VARCHAR(50), memo TEXT)
                 """);
             sql.execute("""
                 CREATE TABLE company_blocked_ips (id BIGINT PRIMARY KEY, company_id VARCHAR(20), ip_address VARCHAR(45),
                     reason VARCHAR(80), is_active CHAR(1), created_at TIMESTAMP)
                 """);
             sql.executeUpdate("""
-                INSERT INTO blacklist VALUES
+                INSERT INTO blacklist (id, list_type, ip_address, reason, is_blocked, detected_at) VALUES
                     (70, 'blacklist', '192.0.2.1', 'unowned blacklist', 1, '2025-01-09 09:00:00'),
                     (71, 'whitelist', '192.0.2.1', 'unowned whitelist', 0, '2025-01-08 09:00:00')
                 """);
@@ -67,15 +69,17 @@ public class IpListDAORegression {
             sql.execute("ALTER TABLE blacklist ADD COLUMN company_id VARCHAR(20)");
             page(dao.getPage(a, BLACKLIST, 1, 10), 3, 1, 1, false, aActive, aPaused, aNoDate);
             sql.executeUpdate("""
-                INSERT INTO blacklist VALUES
-                    (19, 'blacklist', '192.0.2.1', 'A unblocked', 0, '2025-01-05 10:11:12', 'CO-A'),
-                    (21, 'blacklist', '192.0.2.1', 'B unblocked', 0, '2025-01-06 01:02:03', 'CO-B'),
-                    (23, 'whitelist', '192.0.2.1', 'A whitelist', 1, '2025-01-10 02:00:00', 'CO-A'),
-                    (20, 'blacklist', '192.0.2.1', 'A blocked', 1, '2025-01-05 10:11:12', 'CO-A'),
-                    (24, 'whitelist', '192.0.2.1', 'B whitelist', NULL, '2025-01-03 03:00:00', 'CO-B'),
-                    (22, 'blacklist', '198.51.100.22', 'A unknown', NULL, '2025-01-02 04:00:00', 'CO-A')
+                INSERT INTO blacklist (id, list_type, ip_address, reason, is_blocked, detected_at, company_id,
+                                          request_data, detected_pattern, blocked_by, memo) VALUES
+                    (19, 'blacklist', '192.0.2.1', 'A unblocked', 0, '2025-01-05 10:11:12', 'CO-A', NULL, NULL, NULL, NULL),
+                    (21, 'blacklist', '192.0.2.1', 'B unblocked', 0, '2025-01-06 01:02:03', 'CO-B', NULL, NULL, NULL, NULL),
+                    (23, 'whitelist', '192.0.2.1', 'A whitelist', 1, '2025-01-10 02:00:00', 'CO-A', NULL, NULL, NULL, NULL),
+                    (20, 'blacklist', '192.0.2.1', 'A blocked', 1, '2025-01-05 10:11:12', 'CO-A',
+                     '{"name":"A&B","message":"hello"}', 'SQL_INJECTION', 'AUTO', '테스트 메모'),
+                    (24, 'whitelist', '192.0.2.1', 'B whitelist', NULL, '2025-01-03 03:00:00', 'CO-B', NULL, NULL, NULL, NULL),
+                    (22, 'blacklist', '198.51.100.22', 'A unknown', NULL, '2025-01-02 04:00:00', 'CO-A', NULL, NULL, NULL, NULL)
                 """);
-            Entry aBlocked = record(20, SHARED_IP, "A blocked", Status.BLOCKED, TIE);
+            Entry aBlocked = new Entry(20, SHARED_IP, "A&B", "SQL 인젝션", "A blocked", "AUTO", "테스트 메모", Source.IP_LIST, Status.BLOCKED, Timestamp.valueOf(TIE));
             Entry aUnblocked = record(19, SHARED_IP, "A unblocked", Status.UNBLOCKED, TIE);
             Entry aUnknown = record(22, "198.51.100.22", "A unknown", Status.UNKNOWN, "2025-01-02 04:00:00");
             Entry bUnblocked = record(21, SHARED_IP, "B unblocked", Status.UNBLOCKED, "2025-01-06 01:02:03");
@@ -139,11 +143,30 @@ public class IpListDAORegression {
     }
 
     private static Entry policy(long id, String ip, String reason, Status status, String time) {
-        return new Entry(id, ip, reason, Source.COMPANY_POLICY, status, time == null ? null : Timestamp.valueOf(time));
+        return new Entry(id, ip, null, "수동 차단 정책", reason, null, null, Source.COMPANY_POLICY, status, time == null ? null : Timestamp.valueOf(time));
     }
 
     private static void page(IpListPage actual, long count, int current, int pages, boolean pending, Entry... entries) {
         IpListPage expected = new IpListPage(count, current, pages, List.of(entries), pending);
         if (!expected.equals(actual)) throw new AssertionError("Expected: " + expected + "\nActual:   " + actual);
+    }
+
+    private static void checkJsonName() {
+        String json = "{\"name\":\"A\\u0042\\n\\\"Q\\\"\","
+            + "\"message\":\"{\\\"name\\\":\\\"wrong\\\"}\","
+            + "\"nested\":{\"name\":\"also wrong\"}}";
+        String expected = "AB\n\"Q\"";
+        if (!expected.equals(util.JsonFieldReader.topLevelString(json, "name"))) {
+            throw new AssertionError("Top-level name extraction failed");
+        }
+        if (util.JsonFieldReader.topLevelString("{\"phone\":\"010\"}", "name") != null) {
+            throw new AssertionError("Absent name should be null");
+        }
+        if (util.JsonFieldReader.topLevelString("not json", "name") != null) {
+            throw new AssertionError("Invalid JSON should be null");
+        }
+        if (util.JsonFieldReader.topLevelString(json, "message") == null) {
+            throw new AssertionError("Escaped message should be readable");
+        }
     }
 }

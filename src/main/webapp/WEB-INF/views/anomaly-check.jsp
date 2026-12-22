@@ -13,9 +13,35 @@
     <style>
         .anomaly-scope { margin: 0 0 12px; color: #495057; }
         .anomaly-scroll { overflow-x: auto; }
-        .anomaly-table th, .anomaly-table time { white-space: nowrap; }
-        .anomaly-table td { overflow-wrap: anywhere; }
-        .anomaly-table th:nth-child(3) { width: auto; }
+        .anomaly-table {
+            width: 100%;
+            min-width: 1180px;
+            table-layout: fixed;
+        }
+        .anomaly-table.company-table { min-width: 1280px; }
+        .anomaly-table th, .anomaly-table td {
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        .anomaly-table th { user-select: none; }
+        .anomaly-table td.num { text-align: center; font-variant-numeric: tabular-nums; }
+        .anomaly-table .cell {
+            display: block;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        .anomaly-table .anomaly-tag {
+            display: block;
+            overflow: hidden;
+            color: #a61e35;
+            font-weight: 500;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        .anomaly-table time { font-variant-numeric: tabular-nums; }
+        .anomaly-table .muted { color: #adb5bd; }
         .anomaly-notice, .anomaly-table .empty { padding: 24px; color: #495057; text-align: center; }
         .pagination { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 16px; }
         .pagination a, .pagination span { padding: 6px 10px; border: 1px solid #dee2e6; border-radius: 4px; font-size: 14px; }
@@ -51,34 +77,47 @@
                     <%@ include file="/include/page-size.jsp" %>
                 </div>
                 <div class="anomaly-scroll">
-                    <table class="board-table anomaly-table" aria-label="<c:out value='${anomalyTab.label}'/>">
+                    <table class="board-table anomaly-table<%= companyScoped ? " company-table" : "" %>"
+                           aria-label="<c:out value='${anomalyTab.label}'/>">
+                        <colgroup>
+                            <col style="width:64px"><col style="width:140px"><col style="width:100px">
+                            <col style="width:132px"><col style="width:250px"><col style="width:86px">
+                            <col style="width:86px"><col style="width:140px"><col style="width:156px">
+                            <% if (companyScoped) { %><col style="width:92px"><% } %>
+                        </colgroup>
                         <thead><tr>
-                            <th scope="col">번호</th><th scope="col">IP 주소</th><th scope="col">사유</th>
-                            <% if (companyScoped) { %><th scope="col">출처</th><% } %>
+                            <th scope="col">번호</th><th scope="col">IP 주소</th><th scope="col">신청자 이름</th>
+                            <th scope="col">이상 징후</th><th scope="col">사유</th>
                             <th scope="col"><%= companyScoped ? "상태" : "차단 여부" %></th>
+                            <th scope="col">처리 주체</th><th scope="col">메모</th>
                             <th scope="col" aria-sort="descending">기록 일시</th>
+                            <% if (companyScoped) { %><th scope="col">출처</th><% } %>
                         </tr></thead>
                         <tbody>
                             <c:forEach var="entry" items="${ipList.entries()}">
                                 <tr>
-                                    <td><c:out value="${entry.id()}"/></td>
-                                    <td><c:out value="${entry.ipAddress()}"/></td>
-                                    <td><c:out value="${entry.reason()}"/></td>
-                                    <% if (companyScoped) { %><td><c:out value="${entry.source().label}"/></td><% } %>
-                                    <td><c:out value="${entry.status().label}"/></td>
+                                    <td class="num"><c:out value="${entry.id()}"/></td>
+                                    <td><span class="cell" title="<c:out value='${entry.ipAddress()}'/>"><c:out value="${entry.ipAddress()}"/></span></td>
+                                    <td><span class="cell" title="<c:out value='${entry.registeredName()}'/>"><c:out value='${entry.registeredName()}' default='-'/></span></td>
+                                    <td><span class="anomaly-tag" title="<c:out value='${entry.anomaly()}'/>"><c:out value='${entry.anomaly()}' default='-'/></span></td>
+                                    <td><span class="cell" title="<c:out value='${entry.reason()}'/>"><c:out value='${entry.reason()}' default='-'/></span></td>
+                                    <td><span class="cell"><c:out value="${entry.status().label}"/></span></td>
+                                    <td><span class="cell" title="<c:out value='${entry.handledBy()}'/>"><c:out value='${entry.handledBy()}' default='-'/></span></td>
+                                    <td><span class="cell" title="<c:out value='${entry.memo()}'/>"><c:out value='${entry.memo()}' default='-'/></span></td>
                                     <td>
                                         <c:choose>
                                             <c:when test="${entry.recordedAt() ne null}">
-                                                <% if (companyScoped) { %><c:out value="${entry.source().dateLabel}"/>: <% } %>
+                                                <% if (companyScoped) { %><span class="muted"><c:out value="${entry.source().dateLabel}"/>:</span> <% } %>
                                                 <time><fmt:formatDate value="${entry.recordedAt()}" pattern="yyyy-MM-dd HH:mm:ss"/></time>
                                             </c:when>
-                                            <c:otherwise>미기록</c:otherwise>
+                                            <c:otherwise><span class="muted">미기록</span></c:otherwise>
                                         </c:choose>
                                     </td>
+                                    <% if (companyScoped) { %><td><span class="cell"><c:out value="${entry.source().label}"/></span></td><% } %>
                                 </tr>
                             </c:forEach>
                             <c:if test="${empty ipList.entries()}">
-                                <tr><td colspan="<%= companyScoped ? 6 : 5 %>" class="empty">등록된 항목이 없습니다.</td></tr>
+                                <tr><td colspan="<%= companyScoped ? 10 : 9 %>" class="empty">등록된 항목이 없습니다.</td></tr>
                             </c:if>
                         </tbody>
                     </table>

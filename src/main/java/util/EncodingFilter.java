@@ -18,8 +18,7 @@ public class EncodingFilter implements Filter {
     public void doFilter(ServletRequest request, ServletResponse response, 
                         FilterChain chain) throws IOException, ServletException {
         request.setCharacterEncoding(encoding);
-        response.setCharacterEncoding(encoding);
-        response.setContentType("text/html; charset=" + encoding);
+        // JSP, JSON, CSS, JS 및 다운로드의 응답 타입은 실제 응답을 만드는 서블릿이 정한다.
         if (dao.LocalInquiryArchive.enabled()) {
             var req = (jakarta.servlet.http.HttpServletRequest) request;
             var res = (jakarta.servlet.http.HttpServletResponse) response;
@@ -31,6 +30,7 @@ public class EncodingFilter implements Filter {
             boolean permittedPost = "POST".equals(method) && ("/admin/login".equals(path) || "/admin/inquiry/archive".equals(path));
             if ((!"GET".equals(method) && !"HEAD".equals(method) && !permittedPost)
                     || "/analyze-tables.jsp".equals(path) || "/check-ip.jsp".equals(path)) {
+                res.setContentType("text/plain; charset=" + encoding);
                 res.setStatus(403);
                 res.getWriter().print("로컬 미리보기에서는 운영 데이터를 변경할 수 없습니다.");
                 return;

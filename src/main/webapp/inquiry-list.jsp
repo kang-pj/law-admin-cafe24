@@ -333,11 +333,16 @@
                     <button type="button" id="archive-start" class="archive-start">삭제</button>
                     <button type="button" id="archive-cancel" hidden>취소</button>
                     <button type="button" id="archive-submit" class="archive-submit" hidden disabled>선택한 0건 삭제</button>
+                    <% } else if (admin.canArchiveInquiries()) { %>
+                    <button type="button" class="archive-start" disabled aria-describedby="archive-unavailable">삭제</button>
                     <% } %>
                     <%@ include file="/include/page-size.jsp" %>
                 </div>
             </div>
             
+            <% if (!archiveEnabled && admin.canArchiveInquiries()) { %>
+            <p id="archive-unavailable" class="archive-message">삭제 이력 저장소가 준비되지 않아 신청을 삭제할 수 없습니다.</p>
+            <% } %>
             <% if (archiveEnabled && Boolean.TRUE.equals(request.getAttribute("localArchivePreview"))) { %>
             <p class="archive-message">로컬 미리보기: 삭제한 신청은 이 PC의 이력에만 저장되며 Cafe24 원본은 변경되지 않습니다.</p>
             <% } %>

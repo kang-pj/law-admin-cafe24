@@ -15,10 +15,8 @@
         .anomaly-scroll { overflow-x: auto; }
         .anomaly-table {
             width: 100%;
-            min-width: 1180px;
             table-layout: fixed;
         }
-        .anomaly-table.company-table { min-width: 1280px; }
         .anomaly-table th, .anomaly-table td {
             overflow: hidden;
             white-space: nowrap;
@@ -80,10 +78,16 @@
                     <table class="board-table anomaly-table<%= companyScoped ? " company-table" : "" %>"
                            aria-label="<c:out value='${anomalyTab.label}'/>">
                         <colgroup>
-                            <col style="width:64px"><col style="width:140px"><col style="width:100px">
-                            <col style="width:132px"><col style="width:250px"><col style="width:86px">
-                            <col style="width:86px"><col style="width:140px"><col style="width:156px">
-                            <% if (companyScoped) { %><col style="width:92px"><% } %>
+                            <% if (companyScoped) { %>
+                            <col style="width:5%"><col style="width:11%"><col style="width:8%">
+                            <col style="width:10%"><col style="width:20%"><col style="width:8%">
+                            <col style="width:8%"><col style="width:10%"><col style="width:12%">
+                            <col style="width:8%">
+                            <% } else { %>
+                            <col style="width:6%"><col style="width:12%"><col style="width:9%">
+                            <col style="width:11%"><col style="width:22%"><col style="width:9%">
+                            <col style="width:9%"><col style="width:11%"><col style="width:11%">
+                            <% } %>
                         </colgroup>
                         <thead><tr>
                             <th scope="col">번호</th><th scope="col">IP 주소</th><th scope="col">신청자 이름</th>

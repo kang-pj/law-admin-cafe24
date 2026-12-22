@@ -42,6 +42,9 @@
         <% } else if (ipList == null) { %>
             <p class="board-preview anomaly-notice">IP 목록 저장소가 아직 준비되지 않았습니다.</p>
         <% } else { %>
+            <% if (companyScoped && ipList.companyBlacklistPending()) { %>
+                <p class="anomaly-notice">업체별 블랙리스트는 저장소 업데이트 후 조회할 수 있습니다. 현재 등록된 차단 정책만 표시합니다.</p>
+            <% } %>
             <section class="board-preview" aria-label="IP 목록">
                 <div class="board-header">
                     <h3>총 <strong><c:out value="${ipList.totalCount()}"/></strong>건</h3>
@@ -51,8 +54,9 @@
                     <table class="board-table anomaly-table" aria-label="<c:out value='${anomalyTab.label}'/>">
                         <thead><tr>
                             <th scope="col">번호</th><th scope="col">IP 주소</th><th scope="col">사유</th>
-                            <th scope="col"><%= companyScoped ? "활성 여부" : "차단 여부" %></th>
-                            <th scope="col" aria-sort="descending"><%= companyScoped ? "등록 일시" : "기록 일시" %></th>
+                            <% if (companyScoped) { %><th scope="col">출처</th><% } %>
+                            <th scope="col"><%= companyScoped ? "상태" : "차단 여부" %></th>
+                            <th scope="col" aria-sort="descending">기록 일시</th>
                         </tr></thead>
                         <tbody>
                             <c:forEach var="entry" items="${ipList.entries()}">
@@ -60,12 +64,21 @@
                                     <td><c:out value="${entry.id()}"/></td>
                                     <td><c:out value="${entry.ipAddress()}"/></td>
                                     <td><c:out value="${entry.reason()}"/></td>
+                                    <% if (companyScoped) { %><td><c:out value="${entry.source().label}"/></td><% } %>
                                     <td><c:out value="${entry.status().label}"/></td>
-                                    <td><time><fmt:formatDate value="${entry.recordedAt()}" pattern="yyyy-MM-dd HH:mm:ss"/></time></td>
+                                    <td>
+                                        <c:choose>
+                                            <c:when test="${entry.recordedAt() ne null}">
+                                                <% if (companyScoped) { %><c:out value="${entry.source().dateLabel}"/>: <% } %>
+                                                <time><fmt:formatDate value="${entry.recordedAt()}" pattern="yyyy-MM-dd HH:mm:ss"/></time>
+                                            </c:when>
+                                            <c:otherwise>미기록</c:otherwise>
+                                        </c:choose>
+                                    </td>
                                 </tr>
                             </c:forEach>
                             <c:if test="${empty ipList.entries()}">
-                                <tr><td colspan="5" class="empty"><%= companyScoped ? "등록된 차단 IP가 없습니다." : "등록된 항목이 없습니다." %></td></tr>
+                                <tr><td colspan="<%= companyScoped ? 6 : 5 %>" class="empty">등록된 항목이 없습니다.</td></tr>
                             </c:if>
                         </tbody>
                     </table>
